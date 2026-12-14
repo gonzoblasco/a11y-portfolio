@@ -49,6 +49,11 @@
   --ink: #17140f;
   --muted: #5d564b;
   --rule: #cfc7b8;
+  /* Texto sobre papel: --rule da 1.47 y no sirve para glifos legibles.
+     Este tono da 4.93 con --paper. */
+  --rule-ink: #6f6659;
+  /* Borde de componente (1.4.11): 3.35 contra papel. --rule es decorativo. */
+  --rule-ui: #8a8175;
   --oxide: #8a2f12;
   --code-bg: #ebe4d7;
   --max: 1180px;
@@ -485,7 +490,7 @@ h1 em {
   display: inline-block;
   margin-left: 0.5rem;
   padding: 0.05rem 0.4rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-ui);
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.62rem;
   font-weight: 400;
@@ -717,7 +722,7 @@ h1 em {
 .article-meta span + span::before {
   content: "·";
   margin-right: 0.8rem;
-  color: var(--rule);
+  color: var(--rule-ink);
 }
 
 .translation {
@@ -730,7 +735,7 @@ h1 em {
 .translation-switch {
   display: inline-block;
   padding: 0.35rem 0.7rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-ui);
   color: var(--ink);
   text-decoration: none;
 }
