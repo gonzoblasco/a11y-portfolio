@@ -5,11 +5,65 @@
   <id>https://gonzoblasco.github.io/a11y-portfolio/</id>
   <link href="https://gonzoblasco.github.io/a11y-portfolio/writing/" />
   <link rel="self" href="https://gonzoblasco.github.io/a11y-portfolio/feed.xml" />
-  <updated>2026-11-19T12:00:00.000Z</updated>
+  <updated>2026-12-16T12:00:00.000Z</updated>
   <author>
     <name>Gonzalo Blasco</name>
     <uri>https://gonzoblasco.github.io/a11y-portfolio/</uri>
   </author>
+  <entry>
+    <title>The ring around the pixel</title>
+    <id>https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html</id>
+    <link href="https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html" />
+    <category term="accessibility" />
+    <updated>2026-12-16T12:00:00.000Z</updated>
+    <summary>Screen readers draw their focus indicator around the native input. In React Aria Components&#39; Checkbox and Radio that input was clipped to a single pixel, so the ring landed in a corner. Anchor positioning put the input&#39;s box back over the component.</summary>
+    <content type="html">&lt;p&gt;A sighted keyboard user tabs to a checkbox and sees a focus ring around the box. A VoiceOver user tabs to the same checkbox and sees a one pixel square in the corner.&lt;/p&gt;
+&lt;p&gt;Same component, same DOM. Only one of those rings comes from CSS.&lt;/p&gt;
+&lt;p&gt;VoiceOver draws its own focus indicator around the element it believes has focus. In React Aria Components that element is a native &lt;code&gt;&amp;lt;input&amp;gt;&lt;/code&gt;, hidden inside &lt;code&gt;VisuallyHidden&lt;/code&gt; and clipped down to a pixel. The checkbox the user sees is a separate layer, drawn by whoever consumes the library. Two boxes for one control, and the assistive technology points at the one nobody looks at.&lt;/p&gt;
+&lt;h2 id=&quot;what-the-user-saw&quot;&gt;What the user saw&lt;/h2&gt;
+&lt;p&gt;The pattern behind that is deliberate, and correct. A custom checkbox still needs a real &lt;code&gt;&amp;lt;input&amp;gt;&lt;/code&gt;: for form submission, for the label association, for keyboard behavior, for anything that reads the accessibility tree. Then the visual layer goes on top. &lt;code&gt;VisuallyHidden&lt;/code&gt; is how the native element leaves the picture without leaving the page.&lt;/p&gt;
+&lt;p&gt;Both halves were right. The bug lived in the seam between them.&lt;/p&gt;
+&lt;p&gt;Assistive technology draws its focus ring around the border box of the focused element, not around the picture painted over it. So a low vision user with VoiceOver and a magnifier got a ring the size of a speck, sitting at the top left corner of a component dozens of times larger, connected to nothing. The issue that tracked it described the effect as the &amp;quot;perceived quality&amp;quot; of accessibility, which is the polite way to say that the one cue telling a person where they are had been drawn around the wrong rectangle.&lt;/p&gt;
+&lt;h2 id=&quot;why-the-suite-was-green&quot;&gt;Why the suite was green&lt;/h2&gt;
+&lt;p&gt;The unit tests asserted roles, names, &lt;code&gt;aria-checked&lt;/code&gt;, label association and keyboard behavior. All of that was true.&lt;/p&gt;
+&lt;p&gt;axe had nothing to report. The input exists, is labelled, is wired to the form. &lt;code&gt;VisuallyHidden&lt;/code&gt; does exactly what its name promises.&lt;/p&gt;
+&lt;p&gt;And jsdom could not see it, because there was nothing to see. jsdom does not do layout: every box measures zero. A test in that environment cannot ask whether the input covers the component, since it has no idea what covers what. The bug was geometry, and geometry is invisible to every tool that reads markup instead of rendering it.&lt;/p&gt;
+&lt;p&gt;This is the quiet failure mode of custom controls. Two correct decisions, each defensible in isolation, meet in a place where no test was looking.&lt;/p&gt;
+&lt;h2 id=&quot;the-fix&quot;&gt;The fix&lt;/h2&gt;
+&lt;p&gt;The issue suggested exposing props for the hidden input, so a consumer could position it by hand. That works, and it moves the problem into every app that uses the component.&lt;/p&gt;
+&lt;p&gt;We changed the box instead of the DOM. The component&#39;s outer &lt;code&gt;&amp;lt;label&amp;gt;&lt;/code&gt; now declares itself as an anchor, and the hidden input is positioned over that anchor:&lt;/p&gt;
+&lt;pre tabindex=&quot;0&quot; role=&quot;region&quot; aria-label=&quot;Code sample&quot;&gt;&lt;code class=&quot;language-css&quot;&gt;/* on the label */
+anchor-name: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+
+/* on the input */
+position: fixed;
+inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+width: anchor-size(width);
+height: anchor-size(height);
+position-anchor: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;No new props, no consumer setup, on by default. Where anchor positioning is unsupported the declarations are inert and the input keeps the 1x1 pixel box, so nothing regresses.&lt;/p&gt;
+&lt;p&gt;The anchor name has to be unique per instance. A name resolves to a single anchor, so three checkboxes sharing one name all pointed at the first one. &lt;code&gt;anchor-scope&lt;/code&gt; would allow sharing, but it shipped two Chrome versions after anchor positioning (131 against 125), and a shared name would have broken in that window. &lt;code&gt;useId&lt;/code&gt; gives each instance its own name, sanitized into a valid custom identifier.&lt;/p&gt;
+&lt;p&gt;The default lives inside &lt;code&gt;var()&lt;/code&gt; rather than being written directly, which is what lets a consumer replace the name from a class. More on that below.&lt;/p&gt;
+&lt;h2 id=&quot;three-engines-three-answers&quot;&gt;Three engines, three answers&lt;/h2&gt;
+&lt;p&gt;I had Chromium installed locally. CI runs the browser suite on Chromium, Firefox and WebKit, and the first push failed on two of them.&lt;/p&gt;
+&lt;p&gt;WebKit did not stretch the input. &lt;code&gt;inset&lt;/code&gt; positioned it, but a checkbox input is a replaced control with an intrinsic size, so it sat at its 12 by 12 box and covered none of the component. Chromium stretched it and looked fine. &lt;code&gt;anchor-size&lt;/code&gt; fixed it.&lt;/p&gt;
+&lt;p&gt;The RTL test failed for a different reason. Routing &lt;code&gt;anchor(left)&lt;/code&gt; through a logical property mirrored the input to the wrong side of the page, measured at 208 pixels off. The &lt;code&gt;inset&lt;/code&gt; shorthand resolves physically, so it holds in both directions.&lt;/p&gt;
+&lt;p&gt;Firefox failed on the test, not the code. The per instance assertion ran in an environment where &lt;code&gt;anchor-name&lt;/code&gt; computes to an empty string, so every label looked identical. Wrapping it in the same support check the other tests use was enough.&lt;/p&gt;
+&lt;p&gt;Six layout tests now cover the input covering the component for both Checkbox and Radio, per instance anchoring, RTL, and the consumer override through a stylesheet and through inline style. They skip where the feature is missing, and CI is green on all three engines.&lt;/p&gt;
+&lt;h2 id=&quot;the-test-that-was-asked-for&quot;&gt;The test that was asked for&lt;/h2&gt;
+&lt;p&gt;snowystinger reviewed the first version and asked one question: where is the test against people providing their own anchor names?&lt;/p&gt;
+&lt;p&gt;I wrote it. It failed.&lt;/p&gt;
+&lt;p&gt;The component was setting its default anchor name as an inline style, unconditionally. Inline styles beat stylesheet rules in the cascade, so a consumer who set &lt;code&gt;--react-aria-anchor-name&lt;/code&gt; from a class never got their name: the component had already overwritten it. The inline style test I had written passed, because it set the name in the same inline object the component was reading. The test was true and the code was wrong.&lt;/p&gt;
+&lt;p&gt;The fix was to stop declaring the default as a value. The default became the fallback inside &lt;code&gt;var()&lt;/code&gt;, so the cascade decides, and the same custom property reaches both the label and the input because custom properties inherit. A class declaration now wins, an inline &lt;code&gt;anchorName&lt;/code&gt; wins, and the input is tethered to whichever name came out on top.&lt;/p&gt;
+&lt;p&gt;That review comment did not ask for coverage. It asked for a specification, and the specification failed.&lt;/p&gt;
+&lt;h2 id=&quot;the-rule&quot;&gt;The rule&lt;/h2&gt;
+&lt;p&gt;A visually hidden input is not a geometrically absent one. Assistive technology points at boxes, and the box is still there, one pixel wide, wherever the layout put it.&lt;/p&gt;
+&lt;p&gt;When a component splits into a native element and a visual layer, the geometry has to be reattached explicitly. The DOM owns semantics. It does not necessarily own layout, and the screen reader&#39;s focus ring follows the first one.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;Switch&lt;/code&gt; renders its input the same way. &lt;code&gt;Slider&lt;/code&gt;, &lt;code&gt;Table&lt;/code&gt; and &lt;code&gt;HiddenDateInput&lt;/code&gt; also wrap a native input in &lt;code&gt;VisuallyHidden&lt;/code&gt;, and likely have the same seam. The helper is in place for them.&lt;/p&gt;
+&lt;p&gt;The ring was never missing. It was drawn, faithfully, around the pixel.&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>The review that invented a bug</title>
     <id>https://gonzoblasco.github.io/a11y-portfolio/writing/the-review-that-invented-a-bug.html</id>

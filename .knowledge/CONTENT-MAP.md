@@ -1,7 +1,7 @@
 # Content map - a11y-portfolio
 
 > Inventario del contenido que existe y decisión de qué entra al sitio.
-> Fuente: `docs/linkedin/*.md` del workspace (verificado 2026-11-18) y
+> Fuente: `docs/linkedin/*.md` del workspace (verificado 2026-12-16) y
 > `writing/the-quieter-announcement.html`.
 
 ## Qué entra
@@ -22,6 +22,7 @@
 | 12 | `the-challenge-was-already-over` | The challenge was closed before we started | 2026-11-18 | en | note | field notes / dev.to audit |
 | 13 | `preflight` | Preflight: the gate that listens | 2026-11-18 | en | essay | producto / README |
 | 14 | `how-preflight-works` | What happens during a Preflight scan | 2026-11-18 | en | essay | arquitectura del motor |
+| 15 | `the-ring-around-the-pixel` | The ring around the pixel | 2026-12-16 | en | note | react-spectrum #10517 |
 
 ## Qué NO entra (y por qué)
 
@@ -38,7 +39,7 @@ genera una página por categoría con contenido.
 
 | Slug | Etiqueta | Artículos |
 |---|---|---|
-| `accessibility` | Accessibility | 9 |
+| `accessibility` | Accessibility | 10 |
 | `testing` | Testing | 1 (The bug jsdom could not see) |
 | `engineering` | Engineering | 3 (Orchestrating a 10,000-line refactor, Preflight, What happens during a Preflight scan) |
 | `field-notes` | Field notes | 1 (The challenge was closed before we started) |

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The ring around the pixel — Gonzalo Blasco</title>
+  <meta name="description" content="Screen readers draw their focus indicator around the native input. In React Aria Components&#39; Checkbox and Radio that input was clipped to a single pixel, so the ring landed in a corner. Anchor positioning put the input&#39;s box back over the component." />
+  <meta name="author" content="Gonzalo Blasco" />
+  <link rel="canonical" href="https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html" />
+
+  <meta property="og:site_name" content="Gonzalo Blasco" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The ring around the pixel — Gonzalo Blasco" />
+  <meta property="og:description" content="Screen readers draw their focus indicator around the native input. In React Aria Components&#39; Checkbox and Radio that input was clipped to a single pixel, so the ring landed in a corner. Anchor positioning put the input&#39;s box back over the component." />
+  <meta property="og:url" content="https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="alternate" type="application/atom+xml" href="../feed.xml" title="Gonzalo Blasco" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css?v=b5d0028945" />
+  <link rel="preload" href="../assets/fonts/fraunces-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap head">
+    <a class="wordmark" href="../">Gonzalo Blasco</a>
+    <nav aria-label="Sections"><ul><li><a href="../writing/" aria-current="page">Writing</a></li><li><a href="../writing/preflight.html">Work</a></li><li><a href="../about/">About</a></li><li><a href="../profile/">Profile</a></li></ul></nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <article class="article wrap">
+    <header class="article-head">
+      <p class="kicker"><a href="./">Writing</a> <span aria-hidden="true">/</span> <time datetime="2026-12-16">Dec 2026</time></p>
+      <h1>The ring around the pixel</h1>
+      <p class="lede">Screen readers draw their focus indicator around the native input. In React Aria Components&#39; Checkbox and Radio that input was clipped to a single pixel, so the ring landed in a corner. Anchor positioning put the input&#39;s box back over the component.</p>
+      <p class="article-meta">
+        <span>Accessibility</span>
+        <span>Note</span>
+        <span>5 min read</span>
+        <span><time datetime="2026-12-16">December 16, 2026</time></span>
+        
+      </p>
+      
+    </header>
+    <div class="prose">
+<p>A sighted keyboard user tabs to a checkbox and sees a focus ring around the box. A VoiceOver user tabs to the same checkbox and sees a one pixel square in the corner.</p>
+<p>Same component, same DOM. Only one of those rings comes from CSS.</p>
+<p>VoiceOver draws its own focus indicator around the element it believes has focus. In React Aria Components that element is a native <code>&lt;input&gt;</code>, hidden inside <code>VisuallyHidden</code> and clipped down to a pixel. The checkbox the user sees is a separate layer, drawn by whoever consumes the library. Two boxes for one control, and the assistive technology points at the one nobody looks at.</p>
+<h2 id="what-the-user-saw">What the user saw</h2>
+<p>The pattern behind that is deliberate, and correct. A custom checkbox still needs a real <code>&lt;input&gt;</code>: for form submission, for the label association, for keyboard behavior, for anything that reads the accessibility tree. Then the visual layer goes on top. <code>VisuallyHidden</code> is how the native element leaves the picture without leaving the page.</p>
+<p>Both halves were right. The bug lived in the seam between them.</p>
+<p>Assistive technology draws its focus ring around the border box of the focused element, not around the picture painted over it. So a low vision user with VoiceOver and a magnifier got a ring the size of a speck, sitting at the top left corner of a component dozens of times larger, connected to nothing. The issue that tracked it described the effect as the &quot;perceived quality&quot; of accessibility, which is the polite way to say that the one cue telling a person where they are had been drawn around the wrong rectangle.</p>
+<h2 id="why-the-suite-was-green">Why the suite was green</h2>
+<p>The unit tests asserted roles, names, <code>aria-checked</code>, label association and keyboard behavior. All of that was true.</p>
+<p>axe had nothing to report. The input exists, is labelled, is wired to the form. <code>VisuallyHidden</code> does exactly what its name promises.</p>
+<p>And jsdom could not see it, because there was nothing to see. jsdom does not do layout: every box measures zero. A test in that environment cannot ask whether the input covers the component, since it has no idea what covers what. The bug was geometry, and geometry is invisible to every tool that reads markup instead of rendering it.</p>
+<p>This is the quiet failure mode of custom controls. Two correct decisions, each defensible in isolation, meet in a place where no test was looking.</p>
+<h2 id="the-fix">The fix</h2>
+<p>The issue suggested exposing props for the hidden input, so a consumer could position it by hand. That works, and it moves the problem into every app that uses the component.</p>
+<p>We changed the box instead of the DOM. The component's outer <code>&lt;label&gt;</code> now declares itself as an anchor, and the hidden input is positioned over that anchor:</p>
+<pre tabindex="0" role="region" aria-label="Code sample"><code class="language-css">/* on the label */
+anchor-name: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+
+/* on the input */
+position: fixed;
+inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+width: anchor-size(width);
+height: anchor-size(height);
+position-anchor: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+</code></pre>
+<p>No new props, no consumer setup, on by default. Where anchor positioning is unsupported the declarations are inert and the input keeps the 1x1 pixel box, so nothing regresses.</p>
+<p>The anchor name has to be unique per instance. A name resolves to a single anchor, so three checkboxes sharing one name all pointed at the first one. <code>anchor-scope</code> would allow sharing, but it shipped two Chrome versions after anchor positioning (131 against 125), and a shared name would have broken in that window. <code>useId</code> gives each instance its own name, sanitized into a valid custom identifier.</p>
+<p>The default lives inside <code>var()</code> rather than being written directly, which is what lets a consumer replace the name from a class. More on that below.</p>
+<h2 id="three-engines-three-answers">Three engines, three answers</h2>
+<p>I had Chromium installed locally. CI runs the browser suite on Chromium, Firefox and WebKit, and the first push failed on two of them.</p>
+<p>WebKit did not stretch the input. <code>inset</code> positioned it, but a checkbox input is a replaced control with an intrinsic size, so it sat at its 12 by 12 box and covered none of the component. Chromium stretched it and looked fine. <code>anchor-size</code> fixed it.</p>
+<p>The RTL test failed for a different reason. Routing <code>anchor(left)</code> through a logical property mirrored the input to the wrong side of the page, measured at 208 pixels off. The <code>inset</code> shorthand resolves physically, so it holds in both directions.</p>
+<p>Firefox failed on the test, not the code. The per instance assertion ran in an environment where <code>anchor-name</code> computes to an empty string, so every label looked identical. Wrapping it in the same support check the other tests use was enough.</p>
+<p>Six layout tests now cover the input covering the component for both Checkbox and Radio, per instance anchoring, RTL, and the consumer override through a stylesheet and through inline style. They skip where the feature is missing, and CI is green on all three engines.</p>
+<h2 id="the-test-that-was-asked-for">The test that was asked for</h2>
+<p>snowystinger reviewed the first version and asked one question: where is the test against people providing their own anchor names?</p>
+<p>I wrote it. It failed.</p>
+<p>The component was setting its default anchor name as an inline style, unconditionally. Inline styles beat stylesheet rules in the cascade, so a consumer who set <code>--react-aria-anchor-name</code> from a class never got their name: the component had already overwritten it. The inline style test I had written passed, because it set the name in the same inline object the component was reading. The test was true and the code was wrong.</p>
+<p>The fix was to stop declaring the default as a value. The default became the fallback inside <code>var()</code>, so the cascade decides, and the same custom property reaches both the label and the input because custom properties inherit. A class declaration now wins, an inline <code>anchorName</code> wins, and the input is tethered to whichever name came out on top.</p>
+<p>That review comment did not ask for coverage. It asked for a specification, and the specification failed.</p>
+<h2 id="the-rule">The rule</h2>
+<p>A visually hidden input is not a geometrically absent one. Assistive technology points at boxes, and the box is still there, one pixel wide, wherever the layout put it.</p>
+<p>When a component splits into a native element and a visual layer, the geometry has to be reattached explicitly. The DOM owns semantics. It does not necessarily own layout, and the screen reader's focus ring follows the first one.</p>
+<p><code>Switch</code> renders its input the same way. <code>Slider</code>, <code>Table</code> and <code>HiddenDateInput</code> also wrap a native input in <code>VisuallyHidden</code>, and likely have the same seam. The helper is in place for them.</p>
+<p>The ring was never missing. It was drawn, faithfully, around the pixel.</p>
+
+    </div>
+    <footer class="article-foot">
+      <span>PR <a href="https://github.com/adobe/react-spectrum/pull/10517">adobe/react-spectrum#10517</a></span>
+      <a href="./">Back to all notes</a>
+    </footer>
+  </article>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <span>Gonzalo Blasco · Buenos Aires</span>
+    <span><a href="mailto:gonzoblasco@icloud.com">gonzoblasco@icloud.com</a> · <a href="https://github.com/gonzoblasco">GitHub</a> · <a href="https://www.linkedin.com/in/gonzalo-blasco">LinkedIn</a></span>
+  </div>
+</footer>
+</body>
+</html>
