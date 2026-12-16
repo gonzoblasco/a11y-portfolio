@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>El anillo alrededor del píxel — Gonzalo Blasco</title>
+  <meta name="description" content="Los lectores de pantalla dibujan su indicador de foco alrededor del input nativo. En Checkbox y Radio de React Aria Components ese input estaba recortado a un píxel, así que el anillo caía en una esquina. Anchor positioning devolvió la caja del input sobre el componente." />
+  <meta name="author" content="Gonzalo Blasco" />
+  <link rel="canonical" href="https://gonzoblasco.github.io/a11y-portfolio/writing/el-anillo-alrededor-del-pixel.html" />
+
+  <link rel="alternate" hreflang="es" href="https://gonzoblasco.github.io/a11y-portfolio/writing/el-anillo-alrededor-del-pixel.html" />
+  <link rel="alternate" hreflang="en" href="https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html" />
+  <link rel="alternate" hreflang="x-default" href="https://gonzoblasco.github.io/a11y-portfolio/writing/the-ring-around-the-pixel.html" />
+  <meta property="og:site_name" content="Gonzalo Blasco" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="El anillo alrededor del píxel — Gonzalo Blasco" />
+  <meta property="og:description" content="Los lectores de pantalla dibujan su indicador de foco alrededor del input nativo. En Checkbox y Radio de React Aria Components ese input estaba recortado a un píxel, así que el anillo caía en una esquina. Anchor positioning devolvió la caja del input sobre el componente." />
+  <meta property="og:url" content="https://gonzoblasco.github.io/a11y-portfolio/writing/el-anillo-alrededor-del-pixel.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="alternate" type="application/atom+xml" href="../feed.xml" title="Gonzalo Blasco" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css?v=b5d0028945" />
+  <link rel="preload" href="../assets/fonts/fraunces-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" lang="en">
+  <div class="wrap head">
+    <a class="wordmark" href="../">Gonzalo Blasco</a>
+    <nav aria-label="Sections"><ul><li><a href="../writing/" aria-current="page">Writing</a></li><li><a href="../writing/preflight.html">Work</a></li><li><a href="../about/">About</a></li><li><a href="../profile/">Profile</a></li></ul></nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <article class="article wrap">
+    <header class="article-head">
+      <p class="kicker" lang="en"><a href="./">Writing</a> <span aria-hidden="true">/</span> <time datetime="2026-12-16">Dec 2026</time><span class="badge" lang="es">En español</span></p>
+      <h1 lang="es">El anillo alrededor del píxel</h1>
+      <p class="lede" lang="es">Los lectores de pantalla dibujan su indicador de foco alrededor del input nativo. En Checkbox y Radio de React Aria Components ese input estaba recortado a un píxel, así que el anillo caía en una esquina. Anchor positioning devolvió la caja del input sobre el componente.</p>
+      <p class="article-meta" lang="en">
+        <span>Accessibility</span>
+        <span>Note</span>
+        <span>5 min read</span>
+        <span><time datetime="2026-12-16">December 16, 2026</time></span>
+        
+      </p>
+      <p class="translation"><a class="translation-switch" href="the-ring-around-the-pixel.html" hreflang="en" lang="en">Read in English <span aria-hidden="true">→</span></a></p>
+    </header>
+    <div class="prose" lang="es">
+<p>Una persona que usa teclado y ve la pantalla tabula hasta un checkbox y ve un anillo de foco alrededor de la caja. Una persona que usa VoiceOver tabula hasta el mismo checkbox y ve un cuadrado de un píxel en la esquina.</p>
+<p>Mismo componente, mismo DOM. Solo uno de esos anillos sale del CSS.</p>
+<p>VoiceOver dibuja su propio indicador de foco alrededor del elemento que cree que tiene el foco. En React Aria Components ese elemento es un <code>&lt;input&gt;</code> nativo, escondido dentro de <code>VisuallyHidden</code> y recortado hasta medir un píxel. El checkbox que la persona ve es otra capa, dibujada por quien consume la librería. Dos cajas para un solo control, y la tecnología asistiva apunta a la que nadie mira.</p>
+<h2 id="lo-que-veia-la-persona">Lo que veía la persona</h2>
+<p>El patrón detrás de eso es deliberado, y correcto. Un checkbox custom igual necesita un <code>&lt;input&gt;</code> de verdad: para el envío del formulario, para la asociación con el label, para el comportamiento de teclado, para todo lo que lee el árbol de accesibilidad. Después la capa visual va encima. <code>VisuallyHidden</code> es cómo el elemento nativo sale de la imagen sin salir de la página.</p>
+<p>Las dos mitades estaban bien. El bug vivía en la costura entre ellas.</p>
+<p>La tecnología asistiva dibuja su anillo de foco alrededor del border box del elemento enfocado, no alrededor de la imagen pintada encima. Así que una persona con baja visión, VoiceOver y una lupa recibía un anillo del tamaño de una mota, en la esquina superior izquierda de un componente decenas de veces más grande, sin conexión con nada. El issue que lo seguía describía el efecto como la &quot;calidad percibida&quot; de la accesibilidad, que es la forma educada de decir que la única señal que le dice a alguien dónde está había sido dibujada alrededor del rectángulo equivocado.</p>
+<h2 id="por-que-la-suite-estaba-en-verde">Por qué la suite estaba en verde</h2>
+<p>Los tests unitarios verificaban roles, nombres, <code>aria-checked</code>, asociación con el label y comportamiento de teclado. Todo eso era cierto.</p>
+<p>axe no tenía nada que reportar. El input existe, tiene label, está conectado al formulario. <code>VisuallyHidden</code> hace exactamente lo que promete su nombre.</p>
+<p>Y jsdom no podía verlo, porque no había nada que ver. jsdom no hace layout: toda caja mide cero. Un test en ese entorno no puede preguntar si el input cubre el componente, porque no tiene idea de qué cubre qué. El bug era geometría, y la geometría es invisible para toda herramienta que lee markup en vez de renderizarlo.</p>
+<p>Ese es el modo de falla silencioso de los controles custom. Dos decisiones correctas, cada una defendible por separado, se encuentran en un lugar donde ningún test estaba mirando.</p>
+<h2 id="el-arreglo">El arreglo</h2>
+<p>El issue sugería exponer props para el input oculto, así un consumidor podía posicionarlo a mano. Eso funciona, y mudaría el problema a cada app que use el componente.</p>
+<p>Cambiamos la caja en lugar del DOM. El <code>&lt;label&gt;</code> externo del componente ahora se declara como anchor, y el input oculto se posiciona sobre ese anchor:</p>
+<pre tabindex="0" role="region" aria-label="Code sample"><code class="language-css">/* en el label */
+anchor-name: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+
+/* en el input */
+position: fixed;
+inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+width: anchor-size(width);
+height: anchor-size(height);
+position-anchor: var(--react-aria-anchor-name, --react-aria-checkbox-abc123);
+</code></pre>
+<p>Sin props nuevas, sin setup del consumidor, activo por defecto. Donde anchor positioning no está soportado las declaraciones quedan inertes y el input conserva la caja de 1x1 píxel, así que nada se rompe.</p>
+<p>El nombre del anchor tiene que ser único por instancia. Un nombre resuelve a un solo anchor, así que tres checkboxes compartiendo nombre apuntaban los tres al primero. <code>anchor-scope</code> permitiría compartirlo, pero salió dos versiones de Chrome después de anchor positioning (131 contra 125), y un nombre compartido se habría roto en esa ventana. <code>useId</code> le da a cada instancia su propio nombre, sanitizado a un identificador custom válido.</p>
+<p>El default vive dentro del <code>var()</code> en lugar de estar escrito directo, y eso es lo que le permite a un consumidor reemplazar el nombre desde una clase. Más abajo, el detalle.</p>
+<h2 id="tres-motores-tres-respuestas">Tres motores, tres respuestas</h2>
+<p>Tenía Chromium instalado local. El CI corre la suite de navegador en Chromium, Firefox y WebKit, y el primer push falló en dos de los tres.</p>
+<p>WebKit no estiraba el input. <code>inset</code> lo posicionaba, pero un input checkbox es un control reemplazado con un tamaño intrínseco, así que se quedaba en su caja de 12 por 12 y no cubría nada del componente. Chromium lo estiraba y se veía bien. <code>anchor-size</code> lo arregló.</p>
+<p>El test de RTL falló por otra razón. Pasar <code>anchor(left)</code> por una propiedad lógica espejaba el input al lado equivocado de la página, medido en 208 píxeles de diferencia. El shorthand <code>inset</code> resuelve físicamente, así que se sostiene en las dos direcciones.</p>
+<p>Firefox falló en el test, no en el código. La aserción por instancia corría en un entorno donde <code>anchor-name</code> computa como string vacío, así que todos los labels parecían idénticos. Alcanzó con envolverla en el mismo chequeo de soporte que usan los otros tests.</p>
+<p>Ahora hay seis tests de layout que cubren que el input cubra el componente tanto en Checkbox como en Radio, el anclaje por instancia, RTL y el override del consumidor por stylesheet y por estilo inline. Se saltean donde la feature no existe, y el CI está en verde en los tres motores.</p>
+<h2 id="el-test-que-pidieron">El test que pidieron</h2>
+<p>snowystinger revisó la primera versión e hizo una sola pregunta: ¿dónde está el test contra gente que pone sus propios nombres de anchor?</p>
+<p>Lo escribí. Falló.</p>
+<p>El componente seteaba su nombre de anchor default como estilo inline, incondicionalmente. Los estilos inline ganan a las reglas de stylesheet en la cascada, así que un consumidor que seteaba <code>--react-aria-anchor-name</code> desde una clase nunca obtenía su nombre: el componente ya lo había pisado. El test de estilo inline que yo había escrito pasaba, porque seteaba el nombre en el mismo objeto inline que el componente leía. El test era verdadero y el código estaba mal.</p>
+<p>El arreglo fue dejar de declarar el default como valor. El default pasó a ser el fallback dentro de <code>var()</code>, así decide la cascada, y la misma custom property llega al label y al input porque las custom properties heredan. Ahora gana una declaración de clase, gana un <code>anchorName</code> inline, y el input queda atado al nombre que haya salido arriba.</p>
+<p>Ese comentario de review no pedía cobertura. Pedía una especificación, y la especificación falló.</p>
+<h2 id="la-regla">La regla</h2>
+<p>Un input visualmente oculto no es un input geométricamente ausente. La tecnología asistiva apunta a cajas, y la caja sigue ahí, de un píxel de ancho, donde sea que el layout la haya dejado.</p>
+<p>Cuando un componente se parte en un elemento nativo y una capa visual, la geometría hay que volver a pegarla explícitamente. El DOM es dueño de la semántica. No necesariamente del layout, y el anillo de foco del lector de pantalla sigue al primero.</p>
+<p><code>Switch</code> renderiza su input de la misma forma. <code>Slider</code>, <code>Table</code> y <code>HiddenDateInput</code> también envuelven un input nativo en <code>VisuallyHidden</code>, y probablemente tengan la misma costura. El helper ya está ahí para ellos.</p>
+<p>El anillo nunca faltó. Estaba dibujado, fielmente, alrededor del píxel.</p>
+
+    </div>
+    <footer class="article-foot" lang="en">
+      <span>PR <a href="https://github.com/adobe/react-spectrum/pull/10517">adobe/react-spectrum#10517</a></span>
+      <a href="./">Back to all notes</a>
+    </footer>
+  </article>
+</main>
+<footer class="site" lang="en">
+  <div class="wrap">
+    <span>Gonzalo Blasco · Buenos Aires</span>
+    <span><a href="mailto:gonzoblasco@icloud.com">gonzoblasco@icloud.com</a> · <a href="https://github.com/gonzoblasco">GitHub</a> · <a href="https://www.linkedin.com/in/gonzalo-blasco">LinkedIn</a></span>
+  </div>
+</footer>
+</body>
+</html>

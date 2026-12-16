@@ -5,6 +5,7 @@ date: "2026-12-16"
 lang: "en"
 kind: "note"
 category: "accessibility"
+pair: "ring-around-the-pixel"
 summary: "Screen readers draw their focus indicator around the native input. In React Aria Components' Checkbox and Radio that input was clipped to a single pixel, so the ring landed in a corner. Anchor positioning put the input's box back over the component."
 tags: ["accessibility", "screen-readers", "css", "react-aria", "anchor-positioning"]
 repo: "adobe/react-spectrum"
