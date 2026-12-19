@@ -16,9 +16,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { assertFreshSnapshot, snapshotVersion } from "./sync-design-tokens.mjs";
 
-// The token stylesheets are a committed snapshot of design/tokens/dist. A
-// stale snapshot would publish CSS that contradicts the tokens, so it fails
-// the build instead of warning.
+// The token stylesheets are a committed snapshot of design/tokens/dist.
+// assets/kanam/SOURCE.json records their sha256, so this check also runs in a
+// published clone with no design/ directory. When design/ is present it must
+// additionally match dist. A stale snapshot fails the build instead of warning.
 try {
   assertFreshSnapshot();
 } catch (error) {

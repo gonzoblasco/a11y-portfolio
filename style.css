@@ -10,13 +10,8 @@
   /* sin token: el manifiesto no define anchos editoriales. */
   --max: 1180px;
   --measure: 68ch;
-  /*
-   * sin token: el tema no emite un borde de componente a 3:1. border.base da
-   * 1.47 (decorativo) y border.strong da 16.04 (regla de seccion). La mezcla
-   * reproduce el gris que usaba el sitio: 3.34:1 sobre el papel, el minimo
-   * de 1.4.11 para delimitar un control. Pedido al sistema: border.ui a 3:1.
-   */
-  --rule-ui: color-mix(in srgb, var(--k-border-strong) 50%, var(--k-surface-base));
+  /* Borde de componente (WCAG 1.4.11, >=3:1). El sistema lo mide en cada tema. */
+  --rule-ui: var(--k-border-ui);
 }
 
 *,
@@ -449,9 +444,7 @@ h1 em {
   display: inline-block;
   margin-left: var(--k-space-inline-sm);
   padding: 0.05rem 0.4rem; /* sin token */
-  /* Fallback para navegadores sin color-mix: un token real antes de la mezcla. */
-  border: 1px solid var(--k-text-muted);
-  border-color: var(--rule-ui);
+  border: 1px solid var(--rule-ui);
   font-family: var(--k-typography-label-family);
   font-size: 0.62rem; /* sin token */
   font-weight: 400;
@@ -696,9 +689,7 @@ h1 em {
 .translation-switch {
   display: inline-block;
   padding: 0.35rem 0.7rem; /* sin token */
-  /* Fallback para navegadores sin color-mix: un token real antes de la mezcla. */
-  border: 1px solid var(--k-text-muted);
-  border-color: var(--rule-ui);
+  border: 1px solid var(--rule-ui);
   color: var(--k-text-primary);
   text-decoration: none;
 }

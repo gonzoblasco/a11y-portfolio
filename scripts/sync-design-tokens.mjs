@@ -7,19 +7,30 @@
  * assets/kanam/, rewrites the font URLs from the dist layout to the site's
  * assets/fonts/, and copies the binaries those @font-face rules point at.
  *
- * The snapshot is committed. `--check` (and every build) compares the working
- * tree against design/tokens/dist and fails when the snapshot is stale, so a
- * token change cannot ship half-applied.
+ * The snapshot is committed. `assets/kanam/SOURCE.json` records the sha256 of
+ * every snapshot file, so the published clone can prove its own integrity even
+ * when design/ is absent. `--check` (and every build) verifies that manifest
+ * always; when design/tokens/dist exists it also compares the snapshot against
+ * dist, so a token change cannot ship half-applied.
  *
  * Source defaults to <repo>/../../design (the workspace layout: both
  * projects/a11y-portfolio and .worktrees/<name> sit two levels below the
  * workspace root). Override with KANAM_DESIGN_DIR for a standalone checkout;
- * when the directory is absent, the committed snapshot is used as-is.
+ * when the directory is absent, the committed snapshot and SOURCE.json are
+ * used as-is.
  *
  * Run: bun scripts/sync-design-tokens.mjs [--check]
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,8 +51,14 @@ const NOTE =
   "/* Snapshot versionado: design/tokens/dist -> assets/kanam. Regenerar con `bun scripts/sync-design-tokens.mjs`; no editar a mano. */\n";
 /** Licence texts travel with the binaries, next to them (OFL 1.1). */
 const LICENSES = ["LICENSE.md", "OFL-Fraunces.txt", "OFL-IBM-Plex.txt", "OFL-Newsreader.txt"];
+/** Integrity manifest: every snapshot file, by sha256. */
+const SOURCE = join(ROOT, "assets", "kanam", "SOURCE.json");
 
 const rel = (path) => relative(ROOT, path);
+
+function sha256(contents) {
+  return createHash("sha256").update(contents).digest("hex");
+}
 
 /**
  * Builds the expected snapshot in memory.
@@ -93,6 +110,117 @@ export function expectedSnapshot() {
   return files;
 }
 
+/** Deterministic SOURCE.json for a snapshot. */
+export function sourceManifest(snapshot) {
+  const entries = [...snapshot]
+    .map(([path, contents]) => [rel(path), sha256(contents)])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return (
+    JSON.stringify(
+      {
+        version: 1,
+        generator: "scripts/sync-design-tokens.mjs",
+        designDist: "design/tokens/dist",
+        files: Object.fromEntries(entries),
+      },
+      null,
+      2,
+    ) + "\n"
+  );
+}
+
+/**
+ * Files in the snapshot directories that the manifest does not manage.
+ * Only known snapshot kinds are considered, so unrelated docs are never deleted.
+ */
+function extraFiles(expectedPaths) {
+  const extras = [];
+  const scan = (dir, accept) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (!statSync(path).isFile() || !accept(name)) continue;
+      const pathRel = rel(path);
+      if (!expectedPaths.has(pathRel)) extras.push(pathRel);
+    }
+  };
+  scan(join(ROOT, "assets", "kanam"), (name) => name.endsWith(".css"));
+  scan(
+    join(ROOT, "assets", "fonts"),
+    (name) => name.endsWith(".woff2") || LICENSES.includes(name),
+  );
+  return extras.sort();
+}
+
+/**
+ * Verifies SOURCE.json against the snapshot. Without design/tokens/dist the
+ * manifest is the only anchor, which is the point: the published clone has no
+ * dist. With dist present, the manifest and the files must also match it.
+ */
+export function sourceProblems() {
+  if (!existsSync(SOURCE)) {
+    return [`falta ${rel(SOURCE)}: regenerá el snapshot con bun scripts/sync-design-tokens.mjs`];
+  }
+
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(SOURCE, "utf8"));
+  } catch (error) {
+    return [`${rel(SOURCE)} ilegible: ${error.message}`];
+  }
+  const files = manifest?.files;
+  if (!files || typeof files !== "object" || Array.isArray(files)) {
+    return [`${rel(SOURCE)} no tiene un objeto 'files' con sha256 por archivo`];
+  }
+
+  const problems = [];
+  const expected = expectedSnapshot();
+
+  if (expected) {
+    const expectedHashes = new Map();
+    for (const [path, contents] of expected) expectedHashes.set(rel(path), sha256(contents));
+
+    for (const [path, hash] of expectedHashes) {
+      if (files[path] !== hash) {
+        problems.push(`${rel(SOURCE)} no coincide con design/tokens/dist para ${path}`);
+      }
+    }
+    for (const path of Object.keys(files)) {
+      if (!path.startsWith("assets/")) {
+        problems.push(`${rel(SOURCE)} declara una ruta fuera del snapshot: ${path}`);
+      } else if (!expectedHashes.has(path)) {
+        problems.push(`${rel(SOURCE)} declara ${path}, que no pertenece al snapshot de dist`);
+      }
+    }
+    for (const [path, contents] of expected) {
+      if (!existsSync(path) || !readFileSync(path).equals(contents)) {
+        problems.push(`${rel(path)} no coincide con design/tokens/dist`);
+      }
+    }
+    for (const extra of extraFiles(new Set(expectedHashes.keys()))) {
+      problems.push(`${extra} sobra en el snapshot: ningún archivo de dist lo referencia`);
+    }
+  } else {
+    for (const [path, hash] of Object.entries(files)) {
+      if (!path.startsWith("assets/")) {
+        problems.push(`${rel(SOURCE)} declara una ruta fuera del snapshot: ${path}`);
+        continue;
+      }
+      const absolute = join(ROOT, path);
+      if (!existsSync(absolute)) {
+        problems.push(`falta ${path}, declarado en ${rel(SOURCE)}`);
+      } else if (sha256(readFileSync(absolute)) !== hash) {
+        problems.push(`${path} no coincide con ${rel(SOURCE)}`);
+      }
+    }
+    for (const extra of extraFiles(new Set(Object.keys(files)))) {
+      problems.push(`${extra} sobra en el snapshot: no está declarado en ${rel(SOURCE)}`);
+    }
+  }
+
+  return problems;
+}
+
 /** Snapshot paths whose contents differ from (or are missing in) the repo. */
 export function staleFiles() {
   const snapshot = expectedSnapshot();
@@ -106,16 +234,16 @@ export function staleFiles() {
 
 /**
  * Called from scripts/build.ts. A stale snapshot is a build failure, not a
- * warning: the published CSS would silently disagree with the tokens.
+ * warning: the published CSS would silently disagree with the tokens. SOURCE.json
+ * is verified even without design/, so the published clone checks itself.
  */
 export function assertFreshSnapshot() {
-  if (!existsSync(DIST)) return; // standalone checkout / Pages build: no design source
-  const stale = staleFiles();
-  if (stale.length > 0) {
+  const problems = sourceProblems();
+  if (problems.length > 0) {
     throw new Error(
       [
-        "assets/kanam está desactualizado respecto de design/tokens/dist:",
-        ...stale.map((file) => `  ${file}`),
+        "assets/kanam está desactualizado o no coincide con SOURCE.json:",
+        ...problems.map((problem) => `  ${problem}`),
         "regenerá el snapshot con: bun scripts/sync-design-tokens.mjs",
       ].join("\n"),
     );
@@ -137,7 +265,17 @@ function main() {
   const snapshot = expectedSnapshot();
 
   if (!snapshot) {
-    console.log(`sync: no hay design system en ${relative(ROOT, DIST)}; se usa el snapshot versionado.`);
+    const problems = sourceProblems();
+    if (problems.length > 0) {
+      console.error(`sync: ${problems.length} problema(s) con el snapshot versionado:`);
+      for (const problem of problems) console.error(`  ${problem}`);
+      console.error("regenerá: bun scripts/sync-design-tokens.mjs (requiere design/tokens/dist)");
+      return 1;
+    }
+    const manifest = JSON.parse(readFileSync(SOURCE, "utf8"));
+    console.log(
+      `sync: sin design/; ${rel(SOURCE)} verificado (${Object.keys(manifest.files).length} archivos).`,
+    );
     return 0;
   }
 
@@ -146,14 +284,22 @@ function main() {
     if (existsSync(path) && readFileSync(path).equals(contents)) continue;
     pending.push({ path, contents });
   }
+  const manifest = sourceManifest(snapshot);
+  if (!existsSync(SOURCE) || readFileSync(SOURCE, "utf8") !== manifest) {
+    pending.push({ path: SOURCE, contents: Buffer.from(manifest) });
+  }
+  const extras = extraFiles(new Set([...snapshot.keys()].map(rel)));
 
   if (check) {
-    if (pending.length === 0) {
-      console.log(`sync: snapshot al día (${snapshot.size} archivos).`);
+    if (pending.length === 0 && extras.length === 0) {
+      console.log(`sync: snapshot al día (${snapshot.size} archivos + ${rel(SOURCE)}).`);
       return 0;
     }
-    console.error(`sync: snapshot desactualizado (${pending.length} archivos):`);
+    console.error(
+      `sync: snapshot desactualizado (${pending.length} archivo(s), ${extras.length} sobrante(s)):`,
+    );
     for (const { path } of pending) console.error(`  ${rel(path)}`);
+    for (const extra of extras) console.error(`  ${extra} (sobra)`);
     console.error("regenerá: bun scripts/sync-design-tokens.mjs");
     return 1;
   }
@@ -163,10 +309,14 @@ function main() {
     writeFileSync(path, contents);
     console.log(`sync: escrito ${rel(path)}`);
   }
+  for (const extra of extras) {
+    unlinkSync(join(ROOT, extra));
+    console.log(`sync: eliminado ${extra}`);
+  }
   console.log(
-    pending.length === 0
-      ? `sync: sin cambios (${snapshot.size} archivos).`
-      : `sync: ${pending.length} archivos actualizados de ${snapshot.size}.`,
+    pending.length === 0 && extras.length === 0
+      ? `sync: sin cambios (${snapshot.size} archivos + ${rel(SOURCE)}).`
+      : `sync: ${pending.length} archivo(s) actualizado(s), ${extras.length} eliminado(s) de ${snapshot.size}.`,
   );
   return 0;
 }

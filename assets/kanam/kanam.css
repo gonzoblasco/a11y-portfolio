@@ -9,7 +9,7 @@
   --k-brand-accent: #B7791F;
   --k-text-primary: #111318;
   --k-text-secondary: #57534E;
-  --k-text-muted: #78716C;
+  --k-text-muted: #706B65;
   --k-text-inverse: #FFFFFF;
   --k-text-on-brand: #FFFFFF;
   --k-text-link: #057a6b;
@@ -20,6 +20,7 @@
   --k-surface-inverse: #111318;
   --k-border-subtle: #F4F4F2;
   --k-border-base: #D6D3D1;
+  --k-border-ui: #8C8780;
   --k-border-strong: #44403C;
   --k-state-success: #0E7C5A;
   --k-state-success-subtle: #E8F5EE;

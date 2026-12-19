@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "generator": "scripts/sync-design-tokens.mjs",
+  "designDist": "design/tokens/dist",
+  "files": {
+    "assets/fonts/LICENSE.md": "cfdf6a3e578723bdb0be2c233326cce812a9b0e5f73d2fb3ab29aee87e36396d",
+    "assets/fonts/OFL-Fraunces.txt": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b",
+    "assets/fonts/OFL-IBM-Plex.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "assets/fonts/OFL-Newsreader.txt": "fdfad38143ec470553cae82a1e45320bdd1b9ec70415d37bd0171051d8a4ded8",
+    "assets/fonts/fraunces-italic.woff2": "4af9c759c8059b53923b4b50ba377ba51029876e1af1ea757efb07bc67d97896",
+    "assets/fonts/fraunces-normal.woff2": "48282a415ec22e31beaf0a0666e6fae0c8cbddcd0b1f6e729f27c3ade8a64e43",
+    "assets/fonts/ibm-plex-mono-400.woff2": "ba204497f16b6d334cee9d1e963a831b73e3a56e1d6300a8489d18df7214b350",
+    "assets/fonts/ibm-plex-mono-500.woff2": "33faf307fa6031fb4062276d7320a6d632de890cbb347576fd80cfa01077bc25",
+    "assets/fonts/ibm-plex-sans-400.woff2": "78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c",
+    "assets/fonts/ibm-plex-sans-500.woff2": "0497fab52b9c10f9efbec00be509b16d449a1e277098f03af929ef1e7cbddb54",
+    "assets/fonts/ibm-plex-sans-600.woff2": "0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6",
+    "assets/fonts/ibm-plex-sans-700.woff2": "0ee7512b5d3b040fe7c0b874df0965b357777d3929f627dfea202ff63834d05d",
+    "assets/fonts/newsreader-italic.woff2": "a99fb127682b9af538780d21420037452197b0d37dfd273eb108f8a3665d5501",
+    "assets/fonts/newsreader-normal.woff2": "01817351be3edfc1714fe6d60ddea6a22a169a5ebd033b50c7f9495e5d9c386a",
+    "assets/kanam/fonts.css": "7dc2d8ff2f26ebfc1a1e76a56de93a6b697c337c54dd6665fc1b3d93f72fd810",
+    "assets/kanam/gonzo.root.css": "ab0c79c93afbbf3cf0c0a295958982b1e500f4cf4b9bc3b4756070cbf045e327",
+    "assets/kanam/kanam.css": "25d119fcd514fb7cff6eb9997f0649d796c96ee2e854c320b8dc1df7dfe3a173"
+  }
+}
