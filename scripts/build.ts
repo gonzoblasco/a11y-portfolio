@@ -359,8 +359,8 @@ ${alternateTags}
   <link rel="stylesheet" href="${root}assets/kanam/kanam.css?v=${TOKENS_VERSION}" />
   <link rel="stylesheet" href="${root}assets/kanam/gonzo.root.css?v=${TOKENS_VERSION}" />
   <link rel="stylesheet" href="${root}style.css?v=${STYLE_VERSION}" />
-  <link rel="preload" href="${root}assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="${root}assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="${root}assets/fonts/fraunces-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="${root}assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="${root}assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
