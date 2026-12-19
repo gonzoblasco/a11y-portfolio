@@ -9,7 +9,9 @@ Notes on what screen readers actually announce, and the fixes behind the merged 
 ```
 content/writing/*.md      source of truth for every article
 scripts/build.ts          static generator (Bun, no dependencies)
-style.css                 design system and page styles
+scripts/sync-design-tokens.mjs  refreshes the token snapshot from ../../design
+style.css                 page styles; values come from the Kanam tokens
+assets/kanam/             versioned snapshot of the Kanam token CSS
 assets/fonts/             self-hosted WOFF2 files
 index.html                generated
 writing/index.html        generated
@@ -31,6 +33,17 @@ bun scripts/build.ts
 The generator reads the markdown files, parses their front matter, renders the body with
 `Bun.markdown`, and writes every page. It exits non-zero if an article is missing `title`, `slug`,
 `date`, `lang` or `kind`, or if a date is not `YYYY-MM-DD`.
+
+The styles consume the Kanam design system through the committed snapshot in `assets/kanam/`
+(`fonts.css`, `kanam.css`, `gonzo.root.css`). After a token change in `design/tokens/dist`:
+
+```bash
+bun scripts/sync-design-tokens.mjs
+```
+
+The build fails when the snapshot and the source disagree, so a token change cannot ship
+half-applied. In a checkout without `../../design` (such as the published site), the snapshot
+is used as-is.
 
 Requires Bun 1.4.2 or newer. There are no npm dependencies.
 

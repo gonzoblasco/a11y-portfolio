@@ -14,6 +14,17 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { assertFreshSnapshot, snapshotVersion } from "./sync-design-tokens.mjs";
+
+// The token stylesheets are a committed snapshot of design/tokens/dist. A
+// stale snapshot would publish CSS that contradicts the tokens, so it fails
+// the build instead of warning.
+try {
+  assertFreshSnapshot();
+} catch (error) {
+  console.error(`build: ${(error as Error).message}`);
+  process.exit(1);
+}
 
 // A CSS-only change is invisible to anyone with the file cached (Pages sets
 // max-age=600). Versioning the URL makes every deploy self-invalidating.
@@ -21,6 +32,7 @@ const STYLE_VERSION = createHash("sha1")
   .update(readFileSync(new URL("../style.css", import.meta.url)))
   .digest("hex")
   .slice(0, 10);
+const TOKENS_VERSION = snapshotVersion();
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { join, dirname } from "path";
@@ -343,9 +355,12 @@ ${alternateTags}
   <meta name="twitter:card" content="summary" />
   <link rel="alternate" type="application/atom+xml" href="${root}feed.xml" title="Gonzalo Blasco" />
   <link rel="icon" href="${root}favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="${root}assets/kanam/fonts.css?v=${TOKENS_VERSION}" />
+  <link rel="stylesheet" href="${root}assets/kanam/kanam.css?v=${TOKENS_VERSION}" />
+  <link rel="stylesheet" href="${root}assets/kanam/gonzo.root.css?v=${TOKENS_VERSION}" />
   <link rel="stylesheet" href="${root}style.css?v=${STYLE_VERSION}" />
-  <link rel="preload" href="${root}assets/fonts/fraunces-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="${root}assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="${root}assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="${root}assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="${root}assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
@@ -835,6 +850,9 @@ writeFile(
   <link rel="canonical" href="${BASE}/writing/preflight.html" />
   <meta http-equiv="refresh" content="0; url=../writing/preflight.html" />
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/kanam/fonts.css?v=${TOKENS_VERSION}" />
+  <link rel="stylesheet" href="../assets/kanam/kanam.css?v=${TOKENS_VERSION}" />
+  <link rel="stylesheet" href="../assets/kanam/gonzo.root.css?v=${TOKENS_VERSION}" />
   <link rel="stylesheet" href="../style.css?v=${STYLE_VERSION}" />
 </head>
 <body>

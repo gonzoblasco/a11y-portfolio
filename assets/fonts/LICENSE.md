@@ -1,18 +1,21 @@
-# Fonts
+# Fonts Licence
 
-The site self-hosts three families from Google Fonts, latin subsets only:
+Todas las familias de `design/assets/fonts/` están licenciadas bajo la
+**SIL Open Font License 1.1** (OFL-1.1).
 
-| Family | Files | License |
-|---|---|---|
-| Fraunces | `fraunces-normal.woff2`, `fraunces-italic.woff2` | SIL Open Font License 1.1 |
-| Newsreader | `newsreader-normal.woff2`, `newsreader-italic.woff2` | SIL Open Font License 1.1 |
-| IBM Plex Mono | `ibm-plex-mono-400.woff2`, `ibm-plex-mono-500.woff2` | SIL Open Font License 1.1 |
+El texto completo de la licencia, con la línea de copyright del proyecto que
+corresponde a cada familia, vive junto a los binarios:
 
-Sources:
+- `OFL-IBM-Plex.txt` — IBM Plex Sans y IBM Plex Mono.
+  Fuente: <https://github.com/IBM/plex> (`LICENSE.txt`).
+- `OFL-Fraunces.txt` — Fraunces.
+  Fuente: <https://github.com/google/fonts/tree/main/ofl/fraunces>.
+- `OFL-Newsreader.txt` — Newsreader.
+  Fuente: <https://github.com/google/fonts/tree/main/ofl/newsreader>.
 
-- Fraunces: https://fonts.google.com/specimen/Fraunces
-- Newsreader: https://fonts.google.com/specimen/Newsreader
-- IBM Plex Mono: https://fonts.google.com/specimen/IBM+Plex+Mono
+La OFL permite empaquetar y servir las fuentes con el producto, incluida la
+modificación, siempre que se conserve esta licencia y no se venda la fuente por
+sí sola. El nombre de la familia no se reutiliza para una versión modificada sin
+permiso del titular.
 
-The SIL Open Font License permits embedding and redistribution. The full license text is at
-https://openfontlicense.org/.
+Texto de referencia: <https://openfontlicense.org/>.
